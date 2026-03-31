@@ -1,0 +1,14 @@
+{
+  "name": "lever-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env --watch server.js",
+    "tunnel": "npx cloudflared tunnel --url http://localhost:3000 --no-autoupdate"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@supabase/supabase-js": "^2.0.0"
+  }
+}
