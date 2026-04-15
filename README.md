@@ -1,5 +1,72 @@
 # Lever MCP Server
 
+Steps for developement
+
+1. Open this in vs code
+
+2. Open 2 terminals and run commands below
+
+To start the server:
+npm run start
+
+To start the tunnel:
+
+npm run tunnel
+/mcp?token=096ccc26-2ef7-41d8-a79c-6a48aa458b28
+
+3. Open web version of claude delete old connector and paste the url plus added part with name
+4. Click configure and allow all
+4. Ask for lever plan
+5. Open Supabase because info can be helpful
+
+
+
+6. Open claude in the terminal and type claude. Then ask for the effective change to happen. 
+
+Once change is made, test change with 
+Kill server
+
+npm run build
+npm run dev
+
+6. Test changes and either create branch or add more changes
+7. Commit changes
+7. End
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 An MCP (Model Context Protocol) server for [Lever](https://lever.ai) — a financial planning app. Connects Claude to a user's financial plan via a token in the server URL.
 
 ## Prerequisites

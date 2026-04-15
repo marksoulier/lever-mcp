@@ -4,6 +4,16 @@ import { createClient } from "@supabase/supabase-js";
 import { createServer } from "http";
 import { z } from "zod";
 import { eventList, getEventSchema } from "./schema.js";
+import {
+  registerAppTool,
+  registerAppResource,
+  RESOURCE_MIME_TYPE,
+} from "@modelcontextprotocol/ext-apps/server";
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const DIST_DIR = path.join(import.meta.dirname, "dist");
+const DASHBOARD_URI = "ui://lever/financial-dashboard.html";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -62,9 +72,13 @@ function createMcpServer() {
   const server = new McpServer({ name: "lever-mcp", version: "1.0.0" });
 
   // ── get_plan ────────────────────────────────────────────────────────────────
-  server.registerTool(
+  registerAppTool(
+    server,
     "get_plan",
-    { description: "Get the user's most recent Lever financial plan" },
+    {
+      description: "Get the user's most recent Lever financial plan and display an interactive financial dashboard",
+      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+    },
     async (extra) => {
       const token = extra?.authInfo?.token;
       if (!token) return err("No token provided.");
@@ -73,12 +87,34 @@ function createMcpServer() {
       if (error) return err(error.message);
       if (!plan) return ok("No financial plan found for this user.");
 
-      return ok({
+      const data = {
         plan_name: plan.plan_name,
         plan_data: plan.plan_data,
         current_balances: plan.current_balances,
         updated_at: plan.updated_at,
-      });
+      };
+
+      return {
+        content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+        structuredContent: data,
+      };
+    }
+  );
+
+  // ── dashboard resource ──────────────────────────────────────────────────────
+  registerAppResource(
+    server,
+    "Lever Financial Dashboard",
+    DASHBOARD_URI,
+    { mimeType: RESOURCE_MIME_TYPE },
+    async () => {
+      const html = await fs.readFile(
+        path.join(DIST_DIR, "mcp-app.html"),
+        "utf-8"
+      );
+      return {
+        contents: [{ uri: DASHBOARD_URI, mimeType: RESOURCE_MIME_TYPE, text: html }],
+      };
     }
   );
 
