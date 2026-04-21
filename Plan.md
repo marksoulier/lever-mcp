@@ -2,7 +2,7 @@
 
 ## Architecture Principle
 Tools and interactive dashboards are built separately and stay decoupled.
-- **Tools** handle computation and data writes. They work without any UI.
+- **Tools** handle computation, data retreival and data writes. They work without any UI.
 - **Dashboards** (MCP App resources) consume tool output and render interactive views.
 - **Prompts** (MCP Prompts primitive) are conversation scripts — they return structured
   instructions that tell Claude what to ask the user and what tools to call next. No
@@ -50,7 +50,7 @@ Document extraction pattern (Claude handles this natively):
 Type: Tool — Write
 
 Updates the loose context section of the plan. Called by Claude after extracting
-information from documents or conversation. Does not run projection.
+information from documents or conversation. Does not run projection. Pulls the users json plan from the database or held in the server, updates the following information into the users json of the plan and uploads it back to the database.
 
 Input schema:
 ```json
@@ -64,18 +64,19 @@ Input schema:
 Type: Tool — Write
 
 Updates structured financial data in the plan (accounts, events, snapshots).
-Automatically triggers `projection_deterministic` after writing.
+Automatically triggers `projection_deterministic` after writing. Projection deterministic takes plan events and accounts and does a deterministic projection forward of accoutn values
 
 Accepts changes to:
 - Financial accounts (add/update/remove assets and liabilities)
-- Financial events (income, expenses, one-time cash flows)
+- Financial events (income, expenses, one-time cash flows, buy house, ...)
 - Birthdate
 
 ### get_plan
 Type: Tool — Read
 
 Returns the full plan JSON: accounts, events, snapshots, projections, and
-all loose context summaries. Used as input by dashboards and AI analysis tools.
+all loose context summaries. Used as input by dashboards and AI analysis tools. This is all just in the single json string got from the database.
+
 
 ### projection_deterministic
 Type: Tool — Compute + Write
@@ -90,25 +91,22 @@ directly.
 
 Implementation note: the projection logic must be a pure function —
 `runProjection(planObject) → projectionSnapshots`. The tool wrapper reads from
-DB, calls this function, and writes results back. `what_if` calls the same pure
-function on an in-memory copy. Never put DB reads/writes inside the projection
-logic itself or `what_if` becomes impossible to implement cleanly.
+DB, calls this function, and writes results back. The new plan.json is given back to the AI. `what_if` creates a new plan in the database, there will be a column in the database added that is 'is_primary_plan' will be a boolean flag, A what if will take the 'is_primary_plan' dupliacte it to a new non primaryt plan, make the wwhat if alterations, run the detmerinistic projections. And return the results. 
 
 ### what_if
 Type: Tool — Compute (does NOT write to plan)
 
 How it works:
 1. Reads the current plan from the database
-2. Deep copies it entirely in memory — no DB writes happen
+2. Make a copies plan as not a 'is_primary_plan'
 3. Applies the scenario changes to the in-memory copy (same logic as `update_plan`)
-4. Runs `projection_deterministic` on the in-memory copy (pure function, no DB)
+4. Runs `projection_deterministic` on the new plan
 5. Computes a diff between the baseline projection and the what-if projection
-6. Returns the diff — nothing is persisted
+6. Returns the diff of the two plans including changes and results so user can compare both plans. 
 
 This is possible because `projection_deterministic` is implemented as a pure function
 that accepts a plan object and returns projection snapshots. The database-writing version
-just calls this function and saves the result. `what_if` calls the same function but
-discards the result after computing the diff.
+just calls this function and saves the result.
 
 Input: Claude resolves a natural language scenario into a structured change set before
 calling the tool. Examples:

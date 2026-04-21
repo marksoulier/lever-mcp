@@ -1,3 +1,18 @@
+/**
+ * Lever event schema loader and query helpers.
+ *
+ * Reads `event_schema.json` at startup and exposes three exports:
+ *
+ * - `eventList`      — compact array of `{ type, display_name, description }` for the
+ *                      20 user-facing event types; used by `get_event_schema` overview.
+ * - `getEventSchema` — looks up any event type (including hidden ones) by key and
+ *                      returns a stripped schema object, or `null` if unknown.
+ * - `supported`      — full stripped schema objects for the 20 displayed events.
+ *
+ * "Stripped" means: editable, user-visible parameters only, trimmed to
+ * `{ type, display_name, units, default, advanced? }`.
+ */
+
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
